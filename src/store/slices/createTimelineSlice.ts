@@ -107,7 +107,7 @@ export const createTimelineSlice: AppSliceCreator<TimelineSlice> = (set, get) =>
       clipId,
       edge,
       nextTime,
-      fps: get().subtitleStyle.fps,
+      ...getTimelineFrameSpec(get().subtitleStyle),
     });
     applyWorkingTimelineResult(set, result);
   },

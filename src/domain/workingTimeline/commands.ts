@@ -1,3 +1,4 @@
+import { frameToSeconds, secondsToFrame } from '../subtitleStyle/frameRate';
 import type { SrtEntry } from '../../types';
 import { getLogicalPreviewLines, getReferenceResolution } from '../../utils/subtitleLayout';
 import { normalizeClipText, splitTextByRatio, removeSubtitlePunctuation } from '../../utils/text';
@@ -127,7 +128,9 @@ export function cutTimelineClipAtPlayhead({
   const clip = workingTimeline[index];
   const cutTime = quantizeTimelineTime(playhead, timelineFrameSpec.fps);
 
-  if (cutTime <= clip.startSeconds || cutTime >= clip.endSeconds) {
+  // 切换帧率后原边界可能落在两帧之间，切点与任一边界同帧都会产生空片段。
+  if (cutTime <= quantizeTimelineTime(clip.startSeconds, timelineFrameSpec.fps) ||
+      cutTime >= quantizeTimelineTime(clip.endSeconds, timelineFrameSpec.fps)) {
     return { workingTimeline };
   }
 
@@ -241,12 +244,20 @@ export function trimTimelineClipBoundary({
   const clip = workingTimeline[index];
   const previousClip = workingTimeline[index - 1];
   const followingClip = workingTimeline[index + 1];
-  const frameDuration = 1 / fps;
+  // 邻接片段可能仍在原帧率上，修剪时向可用区间内侧取整，避免重叠。
+  const alignedBoundary = (seconds: number, direction: 'up' | 'down') => {
+    const nearest = secondsToFrame(seconds, fps);
+    const time = frameToSeconds(nearest, fps);
+    if (direction === 'up' && time < seconds) return frameToSeconds(nearest + 1, fps);
+    if (direction === 'down' && time > seconds) return frameToSeconds(nearest - 1, fps);
+    return time;
+  };
   const quantizedTime = quantizeTimelineTime(nextTime, fps);
 
   if (edge === 'start') {
-    const minStart = previousClip ? previousClip.endSeconds : 0;
-    const maxStart = clip.endSeconds - frameDuration;
+    const minStart = previousClip ? alignedBoundary(previousClip.endSeconds, 'up') : 0;
+    const maxStart = frameToSeconds(secondsToFrame(clip.endSeconds, fps) - 1, fps);
+    if (minStart > maxStart) return { workingTimeline };
     const startSeconds = clampTimelineTime(quantizedTime, minStart, maxStart);
 
     return {
@@ -267,8 +278,9 @@ export function trimTimelineClipBoundary({
     };
   }
 
-  const minEnd = clip.startSeconds + frameDuration;
-  const maxEnd = followingClip ? followingClip.startSeconds : Number.POSITIVE_INFINITY;
+  const minEnd = frameToSeconds(secondsToFrame(clip.startSeconds, fps) + 1, fps);
+  const maxEnd = followingClip ? alignedBoundary(followingClip.startSeconds, 'down') : Number.POSITIVE_INFINITY;
+  if (minEnd > maxEnd) return { workingTimeline };
   const endSeconds = clampTimelineTime(quantizedTime, minEnd, maxEnd);
 
   return {

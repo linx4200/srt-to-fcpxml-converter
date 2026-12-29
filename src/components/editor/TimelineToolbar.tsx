@@ -53,13 +53,14 @@ export function TimelineToolbar({
   const selectedClipLines = selectedClip ? getLogicalPreviewLines(selectedClip.text, subtitleLayoutSpec) : [];
   const canSplitByLines = Boolean(selectedClip && selectedClipLines.length === 2 && editingClipId === null);
   /* 按实际执行使用的帧量化时间判断可用性，避免边界附近按钮可点但无法切分。 */
-  const cutTime = quantizeToFrame(currentTime, subtitleStyle.fps);
+  const cutTime = subtitleStyle.fps === null ? currentTime : quantizeToFrame(currentTime, subtitleStyle.fps);
   const canSplitText = Boolean(selectedClip && splitTextByRatio(selectedClip.text, (cutTime - selectedClip.startSeconds) / (selectedClip.endSeconds - selectedClip.startSeconds)));
   const canCutAtPlayhead = Boolean(
     editingClipId === null && canSplitText &&
     selectedClip &&
-      cutTime > selectedClip.startSeconds &&
-      cutTime < selectedClip.endSeconds
+      subtitleStyle.fps !== null &&
+      cutTime > quantizeToFrame(selectedClip.startSeconds, subtitleStyle.fps) &&
+      cutTime < quantizeToFrame(selectedClip.endSeconds, subtitleStyle.fps)
   );
 
   const splitReason = !selectedClip

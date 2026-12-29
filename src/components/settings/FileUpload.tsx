@@ -16,10 +16,12 @@ export function FileUpload({ onFileSelect, onClearAll }: FileUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const removePunctuation = useAppStore((state) => state.removeSubtitlePunctuation);
   const setRemovePunctuation = useAppStore((state) => state.setRemoveSubtitlePunctuation);
+  const needsFrameRate = useAppStore((state) => state.subtitleStyle.fps === null);
   const subtitleFileName = useAppStore((state) => state.subtitleFileName);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFileSelect(e);
+    e.currentTarget.value = '';
   };
 
   const handleDelete = () => {
@@ -52,25 +54,28 @@ export function FileUpload({ onFileSelect, onClearAll }: FileUploadProps) {
           </button>
         </div>
       ) : (
-        <div
+        <button
+          type="button"
+          disabled={needsFrameRate}
           onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed border-white/10 rounded-2xl p-3 flex items-center gap-3 hover:border-theme-primary/50 hover:bg-theme-primary/5 cursor-pointer transition-all group ${COMPACT_UPLOAD_AREA_HEIGHT_CLASS}`}
+          className={`w-full disabled:opacity-60 disabled:cursor-not-allowed border-2 border-dashed border-white/10 rounded-2xl p-3 flex items-center gap-3 hover:border-theme-primary/50 hover:bg-theme-primary/5 cursor-pointer transition-all group ${COMPACT_UPLOAD_AREA_HEIGHT_CLASS}`}
         >
           <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-theme-primary/20 transition-all">
             <Upload size={16} className="text-white/40 group-hover:text-theme-primary" />
           </div>
           <div className="min-w-0 text-left">
-            <p className="text-sm font-medium">{t('uploadSrt')}</p>
+            <p className="text-sm font-medium">{needsFrameRate ? t('selectBeforeImport') : t('uploadSrt')}</p>
           </div>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileSelect}
-            accept=".srt"
-            className="hidden"
-          />
-        </div>
+        </button>
       )}
+      <input
+        disabled={needsFrameRate}
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileSelect}
+        accept=".srt"
+        className="hidden"
+      />
       <div className="relative flex items-center gap-2 text-xs text-white/60">
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={removePunctuation}

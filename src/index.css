@@ -16,6 +16,13 @@
   --color-theme-surface: #1a1a1a;
 }
 
+@layer components {
+  /* 设置栏控件下方的辅助说明共用字号、行距和灰度。 */
+  .settings-hint {
+    @apply text-[11px] leading-relaxed text-white/35;
+  }
+}
+
 @layer utilities {
   .scrollbar-hide::-webkit-scrollbar {
     display: none;

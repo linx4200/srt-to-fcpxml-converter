@@ -88,3 +88,59 @@ for (const orientation of ['portrait', 'landscape'] as const) {
   }
 }
 });
+
+/* 两小时后的绝对时间能区分标称小数与标准分数帧率。 */
+test('八种项目帧率的长时间导出和背景同步', () => {
+  const fixture = fixtures.find(({ spec }) => spec.backgroundStyle.isEnabled);
+  measuredWidths = fixture.measuredWidths;
+  const startSeconds = 7200;
+  const endSeconds = startSeconds + 2;
+  const entry = { ...fixture.entries[0], startSeconds, endSeconds };
+  for (const [frameRate, units, scale] of [
+    [23.976, 1001, 24000], [24, 100, 2400], [25, 100, 2500], [29.97, 1001, 30000],
+    [30, 100, 3000], [50, 100, 5000], [59.94, 1001, 60000], [60, 100, 6000],
+  ] as const) {
+    const xml = parser.parse(generateFcpxml([entry], { ...fixture.spec, frameRate }));
+    const start = Math.round(startSeconds * scale / units) * units;
+    const end = Math.round(endSeconds * scale / units) * units;
+    const gap = xml.fcpxml.resources.media.sequence.spine.gap;
+    assert.equal(xml.fcpxml.resources.format['@_frameDuration'], `${units}/${scale}s`);
+    for (const clip of [gap.title, gap.video]) {
+      assert.equal(clip['@_offset'], `${start}/${scale}s`);
+      assert.equal(clip['@_duration'], `${end - start}/${scale}s`);
+    }
+    visitXml(xml, (tag, child) => {
+      if (['sequence', 'gap', 'ref-clip'].includes(tag)) assert.equal(child['@_duration'], `${end}/${scale}s`);
+    });
+  }
+});
+
+test('首次选择、偏好恢复、切换帧率和清空项目', async () => {
+  const { useAppStore } = await import('../src/store/useAppStore');
+  const { createStyleSlice } = await import('../src/store/slices/createStyleSlice');
+  const { getState } = useAppStore;
+  const getInitialRate = () => createStyleSlice(useAppStore.setState, getState, useAppStore).subtitleStyle.fps;
+  assert.equal(getState().subtitleStyle.fps, null);
+  assert.throws(() => getState().importSrtContent(''), /frame rate/);
+  let saved = 'invalid';
+  const localStorage = { getItem: () => saved, setItem: (_key: string, fps: string) => { saved = fps; } };
+  Object.assign(globalThis, { window: { localStorage } });
+  try {
+    assert.equal(getInitialRate(), null);
+    getState().updateSubtitleStyle({ fps: 60 });
+    measuredWidths = { '甲乙丙': 120 };
+    getState().importSrtContent('1\n00:00:00,000 --> 00:00:01,000\n甲乙丙');
+    const timeline = getState().workingTimeline;
+    assert.equal(timeline.length, 1);
+    getState().updateSubtitleStyle({ fps: 59.94 });
+    assert.equal(getState().workingTimeline, timeline);
+    getState().clearProject();
+    assert.equal(getState().subtitleStyle.fps, 59.94);
+    assert.equal(getInitialRate(), 59.94);
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window');
+  }
+  assert.equal(getInitialRate(), null);
+  getState().updateSubtitleStyle({ fps: 25 });
+  assert.equal(getState().subtitleStyle.fps, 25);
+});

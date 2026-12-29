@@ -1,3 +1,4 @@
+import { frameToSeconds, secondsToFrame } from '../subtitleStyle/frameRate';
 import type { SrtEntry } from '../../types';
 import type { TimelineFrameRate } from '../subtitleStyle';
 import { normalizeClipText } from '../../utils/text';
@@ -51,8 +52,8 @@ export function splitClipDurationByText(
   parts: string[],
   fps: TimelineFrameRate
 ): TimelineSegment[] {
-  const frameCount = Math.max(1, Math.round((endSeconds - startSeconds) * fps));
-  const startFrame = Math.round(startSeconds * fps);
+  const startFrame = secondsToFrame(startSeconds, fps);
+  const frameCount = Math.max(1, secondsToFrame(endSeconds, fps) - startFrame);
   const weights = parts.map((part) => Math.max(part.replace(/\s+/g, '').length, 1));
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
   const segments: TimelineSegment[] = [];
@@ -74,8 +75,8 @@ export function splitClipDurationByText(
     const segmentStartFrame = startFrame + consumedFrames;
     const segmentEndFrame = segmentStartFrame + partFrames;
     segments.push({
-      startSeconds: segmentStartFrame / fps,
-      endSeconds: segmentEndFrame / fps,
+      startSeconds: frameToSeconds(segmentStartFrame, fps),
+      endSeconds: frameToSeconds(segmentEndFrame, fps),
     });
 
     consumedFrames += partFrames;

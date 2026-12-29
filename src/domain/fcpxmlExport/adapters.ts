@@ -1,3 +1,4 @@
+import { getFrameRate } from '../subtitleStyle/frameRate';
 import { FCP_RESOLUTION } from '../../constants';
 import type { SubtitleStyle } from '../../types';
 import type { FcpxmlExportSpec } from './types';
@@ -9,7 +10,7 @@ export function getFcpxmlExportSpec(subtitleStyle: SubtitleStyle): FcpxmlExportS
       : FCP_RESOLUTION.portrait;
 
   return {
-    frameRate: subtitleStyle.fps,
+    frameRate: getFrameRate(subtitleStyle.fps).fps,
     format: {
       orientation: subtitleStyle.orientation,
       width: format.width,

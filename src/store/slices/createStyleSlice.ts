@@ -1,5 +1,9 @@
+import { FRAME_RATES } from '../../domain/subtitleStyle/frameRate';
+import { readPreference, savePreference } from '../../utils/preferences';
 import type { SubtitleStyle } from '../../types';
 import type { AppSliceCreator, StyleSlice } from '../types';
+
+const FRAME_RATE_KEY = 'srt-to-fcpxml.frameRate';
 
 export const INITIAL_STYLE: SubtitleStyle = {
   /* 默认使用白色字幕，匹配短视频字幕常见视觉。 */
@@ -22,23 +26,28 @@ export const INITIAL_STYLE: SubtitleStyle = {
   orientation: 'portrait',
   /* 默认不显示平台浮层，保持干净预览。 */
   platform: 'none',
-  /* 默认 60fps，减少导入 FCP 时的帧边界误差。 */
-  fps: 60,
+  /* 首次导入前由用户确认项目帧率。 */
+  fps: null,
 };
 
-export const createStyleSlice: AppSliceCreator<StyleSlice> = (set) => ({
-  /* 当前字幕样式和导出参数。 */
-  subtitleStyle: INITIAL_STYLE,
-  /* 直接替换完整 SubtitleStyle，供设置面板聚合字段更新时使用。 */
-  setSubtitleStyle: (subtitleStyle) => set({ subtitleStyle }),
-  /* 合并局部 SubtitleStyle 更新，避免调用方重复展开完整对象。 */
-  updateSubtitleStyle: (subtitleStyle) =>
-    set((state) => ({
-      subtitleStyle: {
-        ...state.subtitleStyle,
-        ...subtitleStyle,
-      },
-    })),
-  /* 恢复默认 SubtitleStyle。 */
-  resetSubtitleStyle: () => set({ subtitleStyle: INITIAL_STYLE }),
-});
+export const createStyleSlice: AppSliceCreator<StyleSlice> = (set, get) => {
+  const savedRate = readPreference(FRAME_RATE_KEY);
+  const fps = FRAME_RATES.find(rate => String(rate.fps) === savedRate)?.fps ?? null;
+
+  /* 仅保存帧率偏好，切换时保留 Working Timeline 的手动编辑结果。 */
+  const setSubtitleStyle = (subtitleStyle: SubtitleStyle) => {
+    const nextFps = subtitleStyle.fps ?? get().subtitleStyle.fps;
+    if (nextFps !== null && nextFps !== get().subtitleStyle.fps) {
+      savePreference(FRAME_RATE_KEY, String(nextFps));
+    }
+    set({ subtitleStyle: { ...subtitleStyle, fps: nextFps } });
+  };
+
+  return {
+    /* 当前字幕样式和导出参数。 */
+    subtitleStyle: { ...INITIAL_STYLE, fps },
+    setSubtitleStyle,
+    updateSubtitleStyle: (patch) => setSubtitleStyle({ ...get().subtitleStyle, ...patch }),
+    resetSubtitleStyle: () => setSubtitleStyle(INITIAL_STYLE),
+  };
+};

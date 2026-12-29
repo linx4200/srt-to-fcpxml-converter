@@ -92,6 +92,7 @@ export function SettingsPanel({
     <aside className="w-80 border-r border-white/10 bg-[#141414] flex flex-col overflow-y-auto shrink-0 scrollbar-hide">
       <div className="p-6 space-y-8">
         <LayoutSettings />
+        <FpsSettings />
         <FileUpload
           onFileSelect={handleFileSelect}
           onClearAll={handleClearAll}
@@ -100,7 +101,6 @@ export function SettingsPanel({
           onAudioSelect={handleAudioSelect}
           onClear={handleAudioClear}
         />
-        <FpsSettings />
         <PlatformSettings />
         <StyleSettings />
         <SplitSubtitlesButton

@@ -1,3 +1,4 @@
+import { frameToSeconds, secondsToFrame } from '../domain/subtitleStyle/frameRate';
 import type { TimelineFrameRate } from '../domain/subtitleStyle';
 
 export function timeToSeconds(time: string): number {
@@ -24,5 +25,5 @@ export function formatTimestamp(seconds: number, dropMicroSecond = false): strin
 }
 
 export function quantizeToFrame(seconds: number, fps: TimelineFrameRate) {
-  return Math.round(seconds * fps) / fps;
+  return frameToSeconds(secondsToFrame(seconds, fps), fps);
 }

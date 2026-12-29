@@ -42,7 +42,7 @@ export interface StyleSlice {
   setSubtitleStyle: (subtitleStyle: SubtitleStyle) => void;
   /* 局部更新字幕样式，适合只改一个或几个字段的交互。 */
   updateSubtitleStyle: (subtitleStyle: Partial<SubtitleStyle>) => void;
-  /* 恢复默认字幕样式和导出参数。 */
+  /* 恢复默认字幕样式，保留项目帧率。 */
   resetSubtitleStyle: () => void;
 }
 

@@ -71,7 +71,7 @@ export function AudioUpload({ onAudioSelect, onClear }: AudioUploadProps) {
           />
         </div>
       )}
-      <p className="text-[11px] leading-relaxed text-white/35">{t('audioEditHint')}</p>
+      <p className="settings-hint">{t('audioEditHint')}</p>
     </section>
   );
 }

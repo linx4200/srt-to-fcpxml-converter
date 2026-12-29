@@ -1,7 +1,8 @@
+import type { TimelineFrameRate } from './frameRate';
 import type { SubtitleStyle, TargetVideoOrientation } from '../../types';
 
 export type { TargetVideoOrientation };
-export type TimelineFrameRate = SubtitleStyle['fps'];
+export type { TimelineFrameRate } from './frameRate';
 
 export interface SubtitleLayoutSpec {
   /* 字幕布局所需的 Target Video Orientation，用于选择参考分辨率和预览比例。 */

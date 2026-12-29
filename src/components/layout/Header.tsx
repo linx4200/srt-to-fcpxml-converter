@@ -1,10 +1,11 @@
+import { secondsToFrame } from '../../domain/subtitleStyle/frameRate';
 import { trackAnalyticsEvent } from '../../utils/analytics';
 import { Download, Github, BookOpen } from 'lucide-react';
 import { message } from '../message';
 import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import { getFcpxmlExportSpec } from '../../domain/fcpxmlExport';
-import { buildFcpxmlExportArtifact } from '../../utils';
+import { buildFcpxmlExportArtifact, formatTimestamp } from '../../utils';
 
 /* 根据界面语言直达完整指南，在新标签页打开以保留编辑会话。 */
 const USER_GUIDE_URLS = {
@@ -19,12 +20,21 @@ export function Header() {
   const workingTimeline = useAppStore((state) => state.workingTimeline);
   const subtitleStyle = useAppStore((state) => state.subtitleStyle);
   const subtitleFileName = useAppStore((state) => state.subtitleFileName);
-  const canExport = workingTimeline.length > 0;
+  const canExport = subtitleStyle.fps !== null && workingTimeline.length > 0;
 
   const downloadFcpxml = () => {
     if (!canExport) return;
 
     const fcpxmlExportSpec = getFcpxmlExportSpec(subtitleStyle);
+    // 降低帧率后极短的 Subtitle Clip 可能不足一帧，避免静默丢失或覆盖相邻字幕。
+    const { frameRate } = fcpxmlExportSpec;
+    const collapsedClip = workingTimeline.find(clip =>
+      secondsToFrame(clip.endSeconds, frameRate) <= secondsToFrame(clip.startSeconds, frameRate)
+    );
+    if (collapsedClip) {
+      message.error(t('clipTooShort') + ' ' + formatTimestamp(collapsedClip.startSeconds));
+      return;
+    }
     const fcpxmlExportArtifact = buildFcpxmlExportArtifact(
       workingTimeline,
       fcpxmlExportSpec,

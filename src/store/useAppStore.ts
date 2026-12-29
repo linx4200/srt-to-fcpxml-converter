@@ -14,9 +14,10 @@ export const useAppStore = create<AppStore>()((...args) => ({
   /* 导入字幕文件的顶层命令，集中处理文件读取、Imported SRT Snapshot 保存、Working Timeline 生成和编辑状态重置。 */
   importSubtitleFile: async (file) => {
     const [, get] = args;
+    if (get().subtitleStyle.fps === null) throw new Error('Select a project frame rate first');
     const content = await file.text();
-    get().setSubtitleFileName(file.name);
     get().importSrtContent(content);
+    get().setSubtitleFileName(file.name);
     get().resetEditingState();
   },
   /* 从 Imported SRT Snapshot 执行 Subtitle Reflow，并在编辑模式中保留当前 playhead 会话快照。 */

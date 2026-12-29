@@ -1,3 +1,4 @@
+import type { TimelineFrameRate } from '../domain/subtitleStyle/frameRate';
 export type ClipEditState = 'imported' | 'reflowed' | 'manual';
 export type TargetVideoOrientation = 'landscape' | 'portrait';
 
@@ -39,8 +40,8 @@ export interface SubtitleStyle {
   orientation: TargetVideoOrientation;
   /* 预览中模拟的平台浮层，不写入 FCPXML。 */
   platform: 'none' | 'xhs' | 'douyin';
-  /* 时间量化使用的帧率，确保 Working Timeline 操作落在帧边界上。 */
-  fps: 30 | 60;
+  /* 项目标称帧率，首次选择前为 null。 */
+  fps: TimelineFrameRate | null;
 }
 
 export interface EditingSessionState {

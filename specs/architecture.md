@@ -71,7 +71,7 @@ SEO 使用 `https://tools.xinranliu.me/srt-to-fcpxml/` 作为工具的正式地�
 
 主流程如下：
 
-1. 用户上传 `.srt` 文件。
+1. 用户先在 Target Video Orientation 下方选择项目帧率，再上传 `.srt` 文件。
 2. `parseSrt` 将文件内容解析为 Imported SRT Snapshot，并保存为 `sourceSrtEntries`。
 3. `reflowWorkingTimeline` 以 `sourceSrtEntries` 为输入，根据当前 Target Video Orientation、字号、安全宽度和帧率生成新的工作时间线。
 4. `PreviewPlayer` 根据当前播放时间从工作时间线中选择正在显示的字幕片段，并用当前样式渲染预览。
@@ -102,6 +102,10 @@ Target Video Orientation 当前固定为 portrait `1080x1920` 或 landscape `192
 Web 预览的目标是尽量接近 Final Cut Pro 中的字幕位置和尺寸，但它不是最终渲染的权威来源。Final Cut Pro 的字体引擎、模板渲染和坐标系统与浏览器不同，因此项目明确以 FCP 导入结果为最终准则。
 
 ### 时间统一量化到帧边界
+
+`src/domain/subtitleStyle/frameRate.ts` 统一定义 23.976、24、25、29.97、30、50、59.94、60 fps。style slice 将未选择的 `subtitleStyle.fps` 设为 null，阻止导入和导出。浏览器 localStorage 只记录帧率选项（`srt-to-fcpxml.frameRate`），清空项目保留选择。缓存无效或读取失败时要求重新选择，写入失败时保留当前会话选择。
+
+切换帧率保留 Working Timeline 的时间、文本和分段，不触发 Subtitle Reflow。后续编辑和导出按新帧率计算。23.976、29.97、59.94 分别使用 24000/1001、30000/1001、60000/1001。FCPXML 从每个绝对起止时间独立求帧号，帧号差决定时长，字幕和背景共享边界。
 
 字幕片段的开始和结束时间在重排、拆分、切开和修剪时都会按当前 `fps` 量化到帧边界。导出 FCPXML 时，时间会进一步转换为 FCPXML 使用的分数时间表达。
 

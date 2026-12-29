@@ -12,7 +12,7 @@ Use it online: <https://xinranliu.me/srt-to-fcpxml/>　or run it locally as desc
 ## Features
 
 - Automatically split long subtitles based on orientation and font size; reflow all subtitles when needed.
-- Portrait 9:16 (1080 × 1920) and landscape 16:9 (1920 × 1080), at 30 or 60 FPS.
+- Portrait 9:16 (1080 × 1920) and landscape 16:9 (1920 × 1080), at 23.976 / 24 / 25 / 29.97 / 30 / 50 / 59.94 / 60 fps.
 - Text color and size, plus subtitle background color, opacity, corner radius, and total horizontal / vertical padding.
 - RedNote and Douyin preview overlays in portrait; clean preview in landscape.
 - Reference audio and waveform-assisted text editing, splitting by lines, cutting at the playhead, merging into the previous clip, and trimming timing boundaries.
@@ -21,7 +21,7 @@ Use it online: <https://xinranliu.me/srt-to-fcpxml/>　or run it locally as desc
 
 ## Quick start
 
-1. Open the app and choose the target orientation and frame rate.
+1. Match the orientation and frame rate to your Final Cut Pro project.
 2. Import an `.srt` file. Keep or disable the default “Remove subtitle punctuation” option as needed.
 3. Adjust the style and review the preview. To edit, add reference audio and choose “Edit Subtitles”.
 4. Finish reviewing, choose “Export FCPXML”, and import the downloaded file into Final Cut Pro.

@@ -1,3 +1,4 @@
+import { readPreference, savePreference } from './utils/preferences';
 import {
   createContext,
   useContext,
@@ -52,7 +53,11 @@ const translations = {
     portrait: '竖屏 (9:16)',
     landscape: '横屏 (16:9)',
     confirmTargetVideoOrientationChange: '切换视频方向会重新排布当前字幕，手动调整过的拆分和换行可能变化。继续吗？',
-    frameRate: '帧率',
+    frameRate: '项目帧率',
+    chooseFrameRate: '请选择帧率',
+    clipTooShort: '当前帧率下字幕不足一帧，请延长此处的字幕',
+    frameRateHint: '点按 Final Cut Pro 项目时间线，查看预览窗口左上角的帧率。',
+    selectBeforeImport: '请先选择帧率再导入 SRT',
     overlay: '预览浮层',
     overlayClean: '无浮层',
     overlayRednote: '小红书',
@@ -126,7 +131,11 @@ const translations = {
     portrait: 'Portrait (9:16)',
     landscape: 'Landscape (16:9)',
     confirmTargetVideoOrientationChange: 'Changing video orientation will reflow the current subtitles. Manual splits and line breaks may change. Continue?',
-    frameRate: 'Frame Rate',
+    frameRate: 'Project Frame Rate',
+    chooseFrameRate: 'Select a frame rate',
+    clipTooShort: 'Subtitle shorter than one frame. Extend the subtitle at',
+    frameRateHint: 'Click the project timeline in Final Cut Pro and match the rate at the top left of the viewer.',
+    selectBeforeImport: 'Select a frame rate to import SRT',
     overlay: 'Preview Overlay',
     overlayClean: 'None',
     overlayRednote: 'RedNote',
@@ -176,7 +185,7 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 function getInitialLanguage(): Language {
   if (typeof window === 'undefined') return 'en';
 
-  const savedLanguage = window.localStorage.getItem(STORAGE_KEY);
+  const savedLanguage = readPreference(STORAGE_KEY);
   if (savedLanguage === 'zh' || savedLanguage === 'en') {
     return savedLanguage;
   }
@@ -202,7 +211,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     () => ({
       language,
       setLanguage: (selectedLanguage) => {
-        window.localStorage.setItem(STORAGE_KEY, selectedLanguage);
+        savePreference(STORAGE_KEY, selectedLanguage);
         setCurrentLanguage(selectedLanguage);
       },
       t: (key) => translations[language][key],

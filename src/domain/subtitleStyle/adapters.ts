@@ -1,3 +1,4 @@
+import { getFrameRate } from './frameRate';
 import type { SubtitleStyle } from '../../types';
 import type {
   SubtitleLayoutSpec,
@@ -15,7 +16,7 @@ export function getSubtitleLayoutSpec(subtitleStyle: SubtitleStyle): SubtitleLay
 
 export function getTimelineFrameSpec(subtitleStyle: SubtitleStyle): TimelineFrameSpec {
   return {
-    fps: subtitleStyle.fps,
+    fps: getFrameRate(subtitleStyle.fps).fps,
   };
 }
 

@@ -1,3 +1,4 @@
+import { getFrameRate, secondsToFrame } from '../domain/subtitleStyle/frameRate';
 import type { FcpxmlExportSpec } from '../domain/fcpxmlExport';
 import type { SrtEntry } from '../types';
 import { getSubtitleBackgroundSize, type SubtitleBackgroundSize } from './subtitleLayout';
@@ -15,8 +16,8 @@ const SUBTITLE_COMPOUND_CONNECTED_LANE = 1;
 const BACKGROUND_CONNECTED_LANE = 1;
 const TITLE_CONNECTED_LANE_WITH_BACKGROUND = 2;
 const TITLE_CONNECTED_LANE_WITHOUT_BACKGROUND = 1;
-/* FCPXML frameDuration 和 title offset/duration 使用 100/fpsScale 的时间单位。 */
-const FCP_TIME_UNIT_PER_FRAME = 100;
+/* 整数帧率的 FCPXML 每帧使用 100 个时间单位，保持导出格式稳定。 */
+const INTEGER_RATE_FRAME_UNITS = 100;
 const FCP_GENERATOR_START_TIME = '3600s';
 /* Custom title 外层 transform 保持参考样本的位置基线，横屏实际文字下移由内部位置参数控制。 */
 const CUSTOM_TITLE_LAYER_POSITION_Y = -25;
@@ -263,12 +264,16 @@ export function buildFcpxmlExportArtifact(
 export function generateFcpxml(entries: SrtEntry[], fcpxmlExportSpec: FcpxmlExportSpec): string {
   const frameRate = fcpxmlExportSpec.frameRate;
   const duration = entries.length > 0 ? entries[entries.length - 1].endSeconds : 0;
-  const totalFrames = Math.round(duration * frameRate);
+  const totalFrames = secondsToFrame(duration, frameRate);
 
-  const fpsScale = frameRate * FCP_TIME_UNIT_PER_FRAME; // 3000 for 30fps, 6000 for 60fps
+  // FCPXML 的时间分子和分母都必须是整数。直接用 59.94 等显示值会改变帧时长。
+  const { numerator, denominator } = getFrameRate(frameRate);
+  const scale = denominator === 1 ? INTEGER_RATE_FRAME_UNITS : 1;
+  const frameUnits = denominator * scale;
+  const fpsScale = numerator * scale;
 
   const { width, height } = fcpxmlExportSpec.format;
-  const sequenceDuration = totalFrames * FCP_TIME_UNIT_PER_FRAME;
+  const sequenceDuration = totalFrames * frameUnits;
   const textColor = hexToRgbValues(fcpxmlExportSpec.titleStyle.textColor);
   const backgroundRectangleEffectResource = fcpxmlExportSpec.backgroundStyle.isEnabled
     ? `
@@ -285,7 +290,7 @@ export function generateFcpxml(entries: SrtEntry[], fcpxmlExportSpec: FcpxmlExpo
 <!DOCTYPE fcpxml>
 <fcpxml version="1.9">
     <resources>
-        <format id="r1" frameDuration="100/${fpsScale}s" width="${width}" height="${height}" colorSpace="1-1-1 (Rec. 709)"/>
+        <format id="r1" frameDuration="${frameUnits}/${fpsScale}s" width="${width}" height="${height}" colorSpace="1-1-1 (Rec. 709)"/>
         <!-- 使用 Custom.moti 是因为它是跨语言、跨版本兼容性最好的基础模板，路径极度稳定且没有预设的冲突动画 -->
         <effect id="${CUSTOM_TITLE_EFFECT_ID}" name="Custom" uid=".../Titles.localized/Build In:Out.localized/Custom.localized/Custom.moti"/>${backgroundRectangleEffectResource}
         <media id="${SUBTITLE_COMPOUND_MEDIA_ID}" name="${SUBTITLE_COMPOUND_NAME}">
@@ -304,11 +309,11 @@ export function generateFcpxml(entries: SrtEntry[], fcpxmlExportSpec: FcpxmlExpo
     // 但普通内置文字没写连续循环，活不到两分钟，结果就是渲染出一片空白（导致在检查器有字幕块，画面里没字）。
     // 所以，一定要把它在模版体内的开局时间锁死成确定的起始点，常见的就是苹果模板引擎标准的 "3600s"（01:00:00:00）或者是 "0s"。
 
-    const startFrames = Math.round(entry.startSeconds * frameRate);
-    const endFrames = Math.round(entry.endSeconds * frameRate);
+    const startFrames = secondsToFrame(entry.startSeconds, frameRate);
+    const endFrames = secondsToFrame(entry.endSeconds, frameRate);
 
-    const startOffset = startFrames * FCP_TIME_UNIT_PER_FRAME;
-    const durOffset = (endFrames - startFrames) * FCP_TIME_UNIT_PER_FRAME;
+    const startOffset = startFrames * frameUnits;
+    const durOffset = (endFrames - startFrames) * frameUnits;
     const escapedText = escapeXml(entry.text);
     const subtitleBackgroundVideo = buildSubtitleBackgroundVideo(
       fcpxmlExportSpec,

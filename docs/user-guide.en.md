@@ -13,8 +13,10 @@ Choose the target orientation and frame rate first:
 | Setting | Options | Purpose |
 | --- | --- | --- |
 | Video Layout | Portrait 9:16 / Landscape 16:9 | Preview aspect ratio, automatic layout width, and export resolution |
-| Frame Rate | 30 / 60 FPS | Subtitle frame boundaries and export frame rate; match the target project |
+| Frame Rate | 23.976 / 24 / 25 / 29.97 / 30 / 50 / 59.94 / 60 fps | Subtitle frame boundaries and export frame rate; match the target project |
 | Preview Overlay | None / RedNote / Douyin | Check platform UI obstruction; platform overlays are portrait-only and are not exported |
+
+Click the Final Cut Pro project timeline and check the rate at the top left of the viewer. Before your first SRT import, select that rate below the orientation control. Check 59.94 vs. 60 fps. Your browser remembers the last selection even after you clear a project. Changing the rate preserves manual edits and applies to subsequent edits and exports.
 
 Set the overall orientation, font size, and layout before editing individual clips.
 
