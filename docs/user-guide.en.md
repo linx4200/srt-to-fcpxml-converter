@@ -102,6 +102,16 @@ Reference audio and overlays assist review only. Export contains subtitles and o
 
 The export format is FCPXML. SRT export and project saving / recovery are not available. Keep the original SRT and export your result before refreshing or leaving the page. Undo / redo is also unavailable.
 
+### Why do subtitles start in sync but appear later and later?
+
+Compare the export frame rate with the Final Cut Pro project rate. For example, if the project is 59.94p and the filename ends in `_60fps.fcpxml`, that small difference can cause gradual drift. Moving the entire clip earlier can only bring it into sync at one point.
+
+1. In Final Cut Pro, click the destination video project’s timeline and check the frame rate at the top left of the viewer.
+2. If your edits are still open in the converter, set “Project Frame Rate” to match and export FCPXML again. Changing the rate preserves manual edits. You can skip reimporting the SRT and reflowing the subtitles.
+3. Import the new file into Final Cut Pro and replace the subtitle compound clip at the same start point. Check sync against the dialogue near the beginning, middle, and end.
+
+If the rates already match, check that the SRT came from the same cut of the video. If the offset stays constant throughout, check the compound clip’s start point first.
+
 ### What if FCP looks different from the preview?
 
 Check orientation, frame rate, and font rendering, then subtitle placement and backgrounds. Browser preview is not guaranteed to match FCP pixel for pixel; use the FCP result as the final reference.
