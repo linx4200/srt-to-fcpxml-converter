@@ -1,6 +1,6 @@
 # SRT to FCPXML Converter
 
-[中文](./README.zh-CN.md) · [User Guide](./docs/user-guide.en.md)
+[中文](./README.zh-CN.md) · [User Guide](./docs/user-guide.en.md) · [FAQ](./docs/user-guide.en.md#troubleshooting)
 
 Convert existing `.srt` subtitles into `.fcpxml` for Final Cut Pro, with layout, review, and lightweight editing before export. Designed for desktop users who already have subtitles and want to reduce manual adjustments in FCP.
 

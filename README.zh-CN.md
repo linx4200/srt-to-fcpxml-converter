@@ -1,6 +1,6 @@
 # SRT to FCPXML Converter
 
-[English](./README.en.md) · [用户指南](./docs/user-guide.zh-CN.md)
+[English](./README.en.md) · [用户指南](./docs/user-guide.zh-CN.md) · [常见问题](./docs/user-guide.zh-CN.md#常见问题)
 
 将已有的 `.srt` 字幕转换为 Final Cut Pro 可导入的 `.fcpxml`，在导出前完成字幕排版、校对和轻量编辑。适合已经有字幕文件、希望减少 FCP 内逐条调整工作的桌面用户。
 

@@ -1,5 +1,7 @@
 # SRT to FCPXML Converter
 
+[常见问题](./docs/user-guide.zh-CN.md#常见问题) · [FAQ](./docs/user-guide.en.md#troubleshooting)
+
 面向 Final Cut Pro 的浏览器字幕工具：导入 SRT、调整排版与时间，再导出 FCPXML。字幕与参考音频均在浏览器本地处理。
 
 A browser-based subtitle tool for Final Cut Pro. Import SRT, adjust layout and timing, and export FCPXML. Subtitle and reference-audio processing runs locally in your browser.

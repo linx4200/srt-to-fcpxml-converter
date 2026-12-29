@@ -20,7 +20,7 @@ Click the Final Cut Pro project timeline and check the rate at the top left of t
 
 Set the overall orientation, font size, and layout before editing individual clips.
 
-![Prepare files and layout (Chinese interface)](./images/layout_screenshot.png)
+![Video layout and project frame rate settings](./images/layout_screenshot_en.png)
 
 ## 2. Import subtitles and handle punctuation
 
@@ -107,6 +107,9 @@ The export format is FCPXML. SRT export and project saving / recovery are not av
 Compare the export frame rate with the Final Cut Pro project rate. For example, if the project is 59.94p and the filename ends in `_60fps.fcpxml`, that small difference can cause gradual drift. Moving the entire clip earlier can only bring it into sync at one point.
 
 1. In Final Cut Pro, click the destination video project’s timeline and check the frame rate at the top left of the viewer.
+
+   ![The Final Cut Pro viewer shows 59.94p at the top left. Select 59.94 fps.](./images/fcp_check_rate_en.jpeg)
+
 2. If your edits are still open in the converter, set “Project Frame Rate” to match and export FCPXML again. Changing the rate preserves manual edits. You can skip reimporting the SRT and reflowing the subtitles.
 3. Import the new file into Final Cut Pro and replace the subtitle compound clip at the same start point. Check sync against the dialogue near the beginning, middle, and end.
 
