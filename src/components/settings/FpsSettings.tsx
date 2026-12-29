@@ -1,12 +1,12 @@
 import { ChevronDown } from 'lucide-react';
-import { FRAME_RATES } from '../../domain/subtitleStyle/frameRate';
+import { FRAME_RATES } from '../../domain/frameRate';
 import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
 export function FpsSettings() {
   const { t } = useI18n();
-  const fps = useAppStore((state) => state.subtitleStyle.fps);
-  const updateSubtitleStyle = useAppStore((state) => state.updateSubtitleStyle);
+  const frameRate = useAppStore((state) => state.frameRate);
+  const setFrameRate = useAppStore((state) => state.setFrameRate);
 
   return (
     <section className="space-y-2">
@@ -18,10 +18,10 @@ export function FpsSettings() {
           id="project-fps"
           aria-describedby="fps-hint"
           required
-          value={fps ?? ''}
+          value={frameRate ?? ''}
           onChange={(event) => {
             const rate = FRAME_RATES.find(rate => String(rate.fps) === event.target.value);
-            if (rate) updateSubtitleStyle({ fps: rate.fps });
+            if (rate) setFrameRate(rate.fps);
           }}
           className="w-full appearance-none p-3 pr-10 rounded-lg border border-transparent bg-white/5
             text-sm text-inherit cursor-pointer hover:bg-white/10 focus:border-theme-primary focus:outline-none open:border-theme-primary"

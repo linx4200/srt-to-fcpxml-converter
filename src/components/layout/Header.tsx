@@ -1,4 +1,4 @@
-import { secondsToFrame } from '../../domain/subtitleStyle/frameRate';
+import { secondsToFrame } from '../../domain/frameRate';
 import { trackAnalyticsEvent } from '../../utils/analytics';
 import { Download, Github, BookOpen } from 'lucide-react';
 import { message } from '../message';
@@ -18,16 +18,16 @@ const GITHUB_REPO_URL = 'https://github.com/linx4200/srt-to-fcpxml-converter';
 export function Header() {
   const { language, setLanguage, t } = useI18n();
   const workingTimeline = useAppStore((state) => state.workingTimeline);
+  const frameRate = useAppStore((state) => state.frameRate);
   const subtitleStyle = useAppStore((state) => state.subtitleStyle);
   const subtitleFileName = useAppStore((state) => state.subtitleFileName);
-  const canExport = subtitleStyle.fps !== null && workingTimeline.length > 0;
+  const canExport = frameRate !== null && workingTimeline.length > 0;
 
   const downloadFcpxml = () => {
     if (!canExport) return;
 
-    const fcpxmlExportSpec = getFcpxmlExportSpec(subtitleStyle);
+    const fcpxmlExportSpec = getFcpxmlExportSpec(subtitleStyle, frameRate);
     // 降低帧率后极短的 Subtitle Clip 可能不足一帧，避免静默丢失或覆盖相邻字幕。
-    const { frameRate } = fcpxmlExportSpec;
     const collapsedClip = workingTimeline.find(clip =>
       secondsToFrame(clip.endSeconds, frameRate) <= secondsToFrame(clip.startSeconds, frameRate)
     );

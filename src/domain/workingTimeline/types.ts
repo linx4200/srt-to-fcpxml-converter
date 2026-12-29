@@ -1,9 +1,10 @@
 import type { ClipEditState, SrtEntry } from '../../types';
-import type {
-  SubtitleReflowSpec,
-  TimelineFrameRate,
-  TimelineFrameSpec,
-} from '../subtitleStyle';
+import type { TimelineFrameRate } from '../frameRate';
+import type { SubtitleLayoutSpec } from '../subtitleStyle';
+
+interface SubtitleReflowSpec extends SubtitleLayoutSpec {
+  frameRate: TimelineFrameRate;
+}
 
 export type TimelineClipBoundaryEdge = 'start' | 'end';
 
@@ -42,13 +43,13 @@ export interface SplitTimelineClipByLogicalLinesInput extends WorkingTimelineCli
 
 export interface CutTimelineClipAtPlayheadInput extends WorkingTimelineClipCommandInput {
   playhead: number;
-  timelineFrameSpec: TimelineFrameSpec;
+  frameRate: TimelineFrameRate;
 }
 
 export interface TrimTimelineClipBoundaryInput extends WorkingTimelineClipCommandInput {
   edge: TimelineClipBoundaryEdge;
   nextTime: number;
-  fps: TimelineFrameRate;
+  frameRate: TimelineFrameRate;
 }
 
 export interface WorkingTimelineCommandResult {

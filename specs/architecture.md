@@ -30,8 +30,9 @@
 store 主要维护以下状态：
 
 - 上传后只读的 Imported SRT Snapshot `sourceSrtEntries`，只作为自动重排和重建 Working Timeline 的输入。
+- root store 独立维护项目帧率 `frameRate`，通过 `setFrameRate` 更新并保存偏好。
 - 当前 Working Timeline `workingTimeline`。
-- 字幕样式与导出参数 `subtitleStyle`，其中包含 Target Video Orientation、字号、帧率、平台浮层选择，以及字幕背景开关、颜色、透明度、圆角和横纵总留白。
+- 字幕样式与导出参数 `subtitleStyle`，其中包含 Target Video Orientation、字号、平台浮层选择，以及字幕背景开关、颜色、透明度、圆角和横纵总留白。
 - 参考音频文件、浏览器 object URL 与 Waveform 解码状态。
 - Subtitle Editing Mode、Clip Selection 和编辑会话状态。
 
@@ -45,7 +46,9 @@ store 主要维护以下状态：
 - `hooks/usePlayback.ts`：封装播放时间、音频同步和当前字幕片段计算。
 - `hooks/useAudioWaveform.ts`：作为 Waveform 解码的 React 生命周期 adapter，在参考音频变化时触发 media slice action。
 - `store/`：负责 Imported SRT Snapshot、Working Timeline、字幕样式、媒体文件状态、Waveform 解码状态、Subtitle Editing Mode 和 Clip Selection 的跨组件状态管理。
-- `utils/`：负责 SRT 解析、文本归一化、字幕预览布局与背景尺寸计算、时间量化、Waveform 采样和 Working Timeline 结构性编辑操作。
+- `utils/`：负责 SRT 解析、文本归一化、字幕预览布局与背景尺寸计算、Waveform 采样和 Working Timeline 结构性编辑操作。
+- `domain/frameRate/`：统一定义帧率、秒数与帧号换算和帧边界量化。
+- `domain/fcpxmlExport/`：组合画幅、样式和项目帧率，生成导出主名与下载文件名。
 - `utils/fcpxml.ts`：负责将当前工作时间线生成 FCPXML。
 - `i18n.tsx` 与 `seo.ts`：分别负责双语文案和页面 SEO 元数据同步。
 
@@ -103,11 +106,11 @@ Web 预览的目标是尽量接近 Final Cut Pro 中的字幕位置和尺寸，�
 
 ### 时间统一量化到帧边界
 
-`src/domain/subtitleStyle/frameRate.ts` 统一定义 23.976、24、25、29.97、30、50、59.94、60 fps。style slice 将未选择的 `subtitleStyle.fps` 设为 null，阻止导入和导出。浏览器 localStorage 只记录帧率选项（`srt-to-fcpxml.frameRate`），清空项目保留选择。缓存无效或读取失败时要求重新选择，写入失败时保留当前会话选择。
+`src/domain/frameRate/` 统一定义 23.976、24、25、29.97、30、50、59.94、60 fps。root store 将未选择的 `frameRate` 设为 null，阻止导入和导出。浏览器 localStorage 只记录帧率选项（`srt-to-fcpxml.frameRate`），清空项目和重置字幕样式均保留选择。缓存无效或读取失败时要求重新选择，写入失败时保留当前会话选择。
 
 切换帧率保留 Working Timeline 的时间、文本和分段，不触发 Subtitle Reflow。后续编辑和导出按新帧率计算。23.976、29.97、59.94 分别使用 24000/1001、30000/1001、60000/1001。FCPXML 从每个绝对起止时间独立求帧号，帧号差决定时长，字幕和背景共享边界。
 
-字幕片段的开始和结束时间在重排、拆分、切开和修剪时都会按当前 `fps` 量化到帧边界。导出 FCPXML 时，时间会进一步转换为 FCPXML 使用的分数时间表达。
+字幕片段的开始和结束时间在重排、拆分、切开和修剪时都会按当前 `frameRate` 量化到帧边界。导出 FCPXML 时，时间会进一步转换为 FCPXML 使用的分数时间表达。
 
 这个决策的主要目的是避免 Final Cut Pro 导入时报出片段不在编辑帧边界上的问题。它也让时间线编辑行为更接近视频剪辑软件中的帧级时间模型。
 
@@ -129,7 +132,9 @@ Waveform 是参考音频派生出的展示数据，不是独立的字幕编辑�
 
 `<title>` 的 `offset` 表示字幕在主时间线上的出现位置，`duration` 表示持续时间；`start` 则是字幕生成器内部的起始时间。当前实现固定使用 `start="3600s"`，避免将外部时间线时间误用为生成器内部时间，导致字幕在 FCP 中存在片段但不显示文字。
 
-全部 Subtitle Clips 和启用的矩形背景统一放在名为 `subtitles` 的复合片段资源 `<media><sequence>` 中；项目 Primary Storyline 的透明 Gap 通过正 `lane="1"` 的单个 `<ref-clip>` 引用该资源。复合片段内部保留全时长透明 Gap 和现有背景、文字连接层级；内部与外层引用均从 `0s` 开始，保留 Working Timeline 的首段空白和字幕间隔。关闭背景时仍输出同一个复合片段。
+导出主名为 `{SRT 主名}_{画幅}_{帧率}fps`。仅移除末尾的 `.srt` 扩展名（忽略大小写），空主名使用 `subtitles`。画幅取 `16x9` 或 `9x16`，帧率使用标称值。下载文件追加 `.fcpxml`，项目、复合片段资源和引用共用主名，在写入 XML 属性时转义。事件名固定为 `SRT2FCPXML`。
+
+全部 Subtitle Clips 和启用的矩形背景统一放在复合片段资源 `<media><sequence>` 中；项目 Primary Storyline 的透明 Gap 通过正 `lane="1"` 的单个 `<ref-clip>` 引用该资源。复合片段内部保留全时长透明 Gap 和现有背景、文字连接层级；内部与外层引用均从 `0s` 开始，保留 Working Timeline 的首段空白和字幕间隔。关闭背景时仍输出同一个复合片段。
 
 开启字幕背景时，FCPXML 会为每个 Subtitle Clip 额外输出一段位于字幕下方的矩形生成器，作为该字幕片段的背景框；背景框与对应 `<title>` 使用相同的 `offset` 和 `duration`，避免 Subtitle Gap 中继续显示底板。透明 Gap 保留在 Primary Storyline 中作为时间和连接锚点，矩形背景使用正 `lane="1"`，字幕文字使用正 `lane="2"`，确保用户把生成内容复制到真实项目后，背景和文字都位于 Primary Storyline 画面上方，且文字位于背景上方。每个背景框根据该 Subtitle Clip 的 Logical Preview Lines、字号和横纵总留白独立计算宽高，再根据 Target Video Orientation 选择对应的矩形中心点并换算坐标。字幕安全宽度只控制文字换行，不截断用户设置的背景留白。浏览器 preview rendering 与 FCPXML 共用同一套背景尺寸算法，背景颜色、透明度和圆角也来自同一份字幕样式。关闭字幕背景时，FCPXML 只输出 `lane="1"` 的字幕标题片段，不声明矩形生成器资源，也不为 Subtitle Clip 输出背景 `<video>`。横屏字幕标题还会写入 Custom title 的内部文字位置参数，以匹配 Final Cut Pro 手动调整后的底部字幕高度；竖屏字幕标题保留现有外层 `adjust-transform` 位置，不写入该内部位置参数。
 

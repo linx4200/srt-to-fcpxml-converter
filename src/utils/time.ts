@@ -1,6 +1,3 @@
-import { frameToSeconds, secondsToFrame } from '../domain/subtitleStyle/frameRate';
-import type { TimelineFrameRate } from '../domain/subtitleStyle';
-
 export function timeToSeconds(time: string): number {
   const [hms, ms] = time.split(',');
   const [h, m, s] = hms.split(':').map(Number);
@@ -22,8 +19,4 @@ export function formatTimestamp(seconds: number, dropMicroSecond = false): strin
   const s = Math.floor(seconds % 60);
   const ms = Math.floor((seconds % 1) * 1000);
   return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}${dropMicroSecond ? '' : `.${ms.toString().padStart(3, '0')}`}`;
-}
-
-export function quantizeToFrame(seconds: number, fps: TimelineFrameRate) {
-  return frameToSeconds(secondsToFrame(seconds, fps), fps);
 }

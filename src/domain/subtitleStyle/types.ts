@@ -1,8 +1,6 @@
-import type { TimelineFrameRate } from './frameRate';
 import type { SubtitleStyle, TargetVideoOrientation } from '../../types';
 
 export type { TargetVideoOrientation };
-export type { TimelineFrameRate } from './frameRate';
 
 export interface SubtitleLayoutSpec {
   /* 字幕布局所需的 Target Video Orientation，用于选择参考分辨率和预览比例。 */
@@ -10,13 +8,6 @@ export interface SubtitleLayoutSpec {
   /* FCP 字号参数，用于计算 Logical Preview Line 的文字 fitting。 */
   fontSize: number;
 }
-
-export interface TimelineFrameSpec {
-  /* Working Timeline 时间量化使用的帧率，保证结构性编辑落在帧边界。 */
-  fps: TimelineFrameRate;
-}
-
-export interface SubtitleReflowSpec extends SubtitleLayoutSpec, TimelineFrameSpec {}
 
 export interface SubtitleBackgroundSpec {
   /* 是否启用字幕背景，关闭时 preview rendering 不渲染背景层。 */

@@ -1,4 +1,5 @@
-import type { TargetVideoOrientation, TimelineFrameRate } from '../subtitleStyle';
+import type { TimelineFrameRate } from '../frameRate';
+import type { TargetVideoOrientation } from '../subtitleStyle';
 
 export interface FcpxmlExportSpec {
   /* FCPXML sequence 和 title offset/duration 使用的帧率。 */

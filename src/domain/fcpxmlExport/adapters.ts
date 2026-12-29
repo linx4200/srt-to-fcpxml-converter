@@ -1,16 +1,16 @@
-import { getFrameRate } from '../subtitleStyle/frameRate';
+import { getFrameRate, type TimelineFrameRate } from '../frameRate';
 import { FCP_RESOLUTION } from '../../constants';
 import type { SubtitleStyle } from '../../types';
 import type { FcpxmlExportSpec } from './types';
 
-export function getFcpxmlExportSpec(subtitleStyle: SubtitleStyle): FcpxmlExportSpec {
+export function getFcpxmlExportSpec(subtitleStyle: SubtitleStyle, frameRate: TimelineFrameRate): FcpxmlExportSpec {
   const format =
     subtitleStyle.orientation === 'landscape'
       ? FCP_RESOLUTION.landscape
       : FCP_RESOLUTION.portrait;
 
   return {
-    frameRate: getFrameRate(subtitleStyle.fps).fps,
+    frameRate: getFrameRate(frameRate).fps,
     format: {
       orientation: subtitleStyle.orientation,
       width: format.width,

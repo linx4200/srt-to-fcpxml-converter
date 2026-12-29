@@ -1,16 +1,13 @@
-import { getFrameRate, secondsToFrame } from '../domain/subtitleStyle/frameRate';
-import type { FcpxmlExportSpec } from '../domain/fcpxmlExport';
+import { getFrameRate, secondsToFrame } from '../domain/frameRate';
+import { getFcpxmlExportNames, type FcpxmlExportSpec } from '../domain/fcpxmlExport';
 import type { SrtEntry } from '../types';
 import { getSubtitleBackgroundSize, type SubtitleBackgroundSize } from './subtitleLayout';
 
-const FCPXML_FILE_EXTENSION = '.fcpxml';
 const FCPXML_MIME_TYPE = 'application/xml';
-const UNTITLED_EXPORT_FILE_BASENAME = 'subtitles';
 const CUSTOM_TITLE_EFFECT_ID = 'r2';
 const BACKGROUND_RECTANGLE_EFFECT_ID = 'r3';
 /* 所有 Subtitle Clips 共用一个复合片段资源，项目通过 ref-clip 整体连接。 */
 const SUBTITLE_COMPOUND_MEDIA_ID = 'r4';
-const SUBTITLE_COMPOUND_NAME = 'subtitles';
 const SUBTITLE_COMPOUND_CONNECTED_LANE = 1;
 /* 背景和文字都使用正 lane，确保复制到真实项目后位于 Primary Storyline 上方。 */
 const BACKGROUND_CONNECTED_LANE = 1;
@@ -145,13 +142,6 @@ function escapeXml(unsafe: string): string {
   });
 }
 
-function getFcpxmlExportFileName(subtitleFileName: string): string {
-  const sourceFileBaseName = subtitleFileName.trim().replace(/\.[^/.]+$/, '');
-  const exportFileBaseName = sourceFileBaseName || UNTITLED_EXPORT_FILE_BASENAME;
-
-  return `${exportFileBaseName}${FCPXML_FILE_EXTENSION}`;
-}
-
 function hexToRgbValues(hex: string, precision = 2): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;
@@ -254,14 +244,21 @@ export function buildFcpxmlExportArtifact(
   fcpxmlExportSpec: FcpxmlExportSpec,
   subtitleFileName: string
 ): FcpxmlExportArtifact {
+  const { baseName, fileName } = getFcpxmlExportNames(subtitleFileName, fcpxmlExportSpec);
   return {
-    content: generateFcpxml(entries, fcpxmlExportSpec),
-    fileName: getFcpxmlExportFileName(subtitleFileName),
+    content: generateFcpxml(entries, fcpxmlExportSpec, baseName),
+    fileName,
     mimeType: FCPXML_MIME_TYPE,
   };
 }
 
-export function generateFcpxml(entries: SrtEntry[], fcpxmlExportSpec: FcpxmlExportSpec): string {
+export function generateFcpxml(
+  entries: SrtEntry[],
+  fcpxmlExportSpec: FcpxmlExportSpec,
+  baseName = getFcpxmlExportNames('', fcpxmlExportSpec).baseName
+): string {
+  // 只在写入 XML 属性时转义，下载文件名保留用户输入的字符。
+  const escapedName = escapeXml(baseName);
   const frameRate = fcpxmlExportSpec.frameRate;
   const duration = entries.length > 0 ? entries[entries.length - 1].endSeconds : 0;
   const totalFrames = secondsToFrame(duration, frameRate);
@@ -293,7 +290,7 @@ export function generateFcpxml(entries: SrtEntry[], fcpxmlExportSpec: FcpxmlExpo
         <format id="r1" frameDuration="${frameUnits}/${fpsScale}s" width="${width}" height="${height}" colorSpace="1-1-1 (Rec. 709)"/>
         <!-- 使用 Custom.moti 是因为它是跨语言、跨版本兼容性最好的基础模板，路径极度稳定且没有预设的冲突动画 -->
         <effect id="${CUSTOM_TITLE_EFFECT_ID}" name="Custom" uid=".../Titles.localized/Build In:Out.localized/Custom.localized/Custom.moti"/>${backgroundRectangleEffectResource}
-        <media id="${SUBTITLE_COMPOUND_MEDIA_ID}" name="${SUBTITLE_COMPOUND_NAME}">
+        <media id="${SUBTITLE_COMPOUND_MEDIA_ID}" name="${escapedName}">
                 <sequence duration="${sequenceDuration}/${fpsScale}s" format="r1" tcStart="0s" tcFormat="NDF">
                     <spine>
                         <gap name="Gap" offset="0s" duration="${sequenceDuration}/${fpsScale}s" start="0s">`;
@@ -349,11 +346,11 @@ export function generateFcpxml(entries: SrtEntry[], fcpxmlExportSpec: FcpxmlExpo
     </resources>
     <library>
         <event name="SRT2FCPXML">
-            <project name="Subtitles">
+            <project name="${escapedName}">
                 <sequence duration="${sequenceDuration}/${fpsScale}s" format="r1" tcStart="0s" tcFormat="NDF">
                     <spine>
                         <gap name="Gap" offset="0s" duration="${sequenceDuration}/${fpsScale}s" start="0s">
-                            <ref-clip ref="${SUBTITLE_COMPOUND_MEDIA_ID}" lane="${SUBTITLE_COMPOUND_CONNECTED_LANE}" offset="0s" name="${SUBTITLE_COMPOUND_NAME}" start="0s" duration="${sequenceDuration}/${fpsScale}s"/>
+                            <ref-clip ref="${SUBTITLE_COMPOUND_MEDIA_ID}" lane="${SUBTITLE_COMPOUND_CONNECTED_LANE}" offset="0s" name="${escapedName}" start="0s" duration="${sequenceDuration}/${fpsScale}s"/>
                         </gap>
                     </spine>
                 </sequence>

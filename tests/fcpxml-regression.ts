@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { XMLParser } from 'fast-xml-parser';
-import { generateFcpxml } from '../src/utils/fcpxml';
+import { buildFcpxmlExportArtifact, generateFcpxml } from '../src/utils/fcpxml';
 import { getSubtitleBackgroundSize, getPreviewSubtitleBackgroundLayout } from '../src/utils/subtitleLayout';
 import assert from 'node:assert/strict';
 
@@ -53,6 +53,12 @@ for (const fixture of fixtures) {
     const baseline = readFileSync(new URL('./fixtures/fcpxml-preview-regression/' + fixture.file, import.meta.url));
     assert.equal(createHash('sha256').update(baseline).digest('hex'), fixture.sha256);
     const expected = parser.parse(baseline.toString());
+    // 样本只提供布局与时间基准。按样本画幅和帧率独立构造预期名称。
+    const ratio = fixture.spec.format.orientation === 'landscape' ? '16x9' : '9x16';
+    const name = `subtitles_${ratio}_${fixture.spec.frameRate}fps`;
+    visitXml(expected, (tag, child) => {
+      if (['project', 'media', 'ref-clip'].includes(tag)) child['@_name'] = name;
+    });
     const actual = parser.parse(generateFcpxml(fixture.entries, fixture.spec));
     let titles = 0;
     const duration = Math.round(fixture.entries.at(-1).endSeconds * fixture.spec.frameRate) * 100 + '/' + fixture.spec.frameRate * 100 + 's';
@@ -116,31 +122,61 @@ test('八种项目帧率的长时间导出和背景同步', () => {
 });
 
 test('首次选择、偏好恢复、切换帧率和清空项目', async () => {
-  const { useAppStore } = await import('../src/store/useAppStore');
-  const { createStyleSlice } = await import('../src/store/slices/createStyleSlice');
+  const { useAppStore, readProjectFrameRate } = await import('../src/store/useAppStore');
   const { getState } = useAppStore;
-  const getInitialRate = () => createStyleSlice(useAppStore.setState, getState, useAppStore).subtitleStyle.fps;
-  assert.equal(getState().subtitleStyle.fps, null);
+  assert.equal(getState().frameRate, null);
   assert.throws(() => getState().importSrtContent(''), /frame rate/);
   let saved = 'invalid';
   const localStorage = { getItem: () => saved, setItem: (_key: string, fps: string) => { saved = fps; } };
   Object.assign(globalThis, { window: { localStorage } });
   try {
-    assert.equal(getInitialRate(), null);
-    getState().updateSubtitleStyle({ fps: 60 });
+    assert.equal(readProjectFrameRate(), null);
+    getState().setFrameRate(60);
     measuredWidths = { '甲乙丙': 120 };
     getState().importSrtContent('1\n00:00:00,000 --> 00:00:01,000\n甲乙丙');
+    getState().updateTimelineClipText(getState().workingTimeline[0].id, '甲乙');
     const timeline = getState().workingTimeline;
     assert.equal(timeline.length, 1);
-    getState().updateSubtitleStyle({ fps: 59.94 });
+    getState().setFrameRate(59.94);
     assert.equal(getState().workingTimeline, timeline);
+    assert.equal(timeline[0].text, '甲乙');
+    getState().resetSubtitleStyle();
+    assert.equal(getState().frameRate, 59.94);
+    const { getFcpxmlExportSpec } = await import('../src/domain/fcpxmlExport');
+    const spec = getFcpxmlExportSpec(getState().subtitleStyle, getState().frameRate!);
+    const artifact = buildFcpxmlExportArtifact(timeline, spec, '编辑.srt');
+    assert.equal(artifact.fileName, '编辑_9x16_59.94fps.fcpxml');
+    assert.equal(parser.parse(artifact.content).fcpxml.resources.format['@_frameDuration'], '1001/60000s');
     getState().clearProject();
-    assert.equal(getState().subtitleStyle.fps, 59.94);
-    assert.equal(getInitialRate(), 59.94);
+    assert.equal(getState().frameRate, 59.94);
+    assert.equal(readProjectFrameRate(), 59.94);
   } finally {
     Reflect.deleteProperty(globalThis, 'window');
   }
-  assert.equal(getInitialRate(), null);
-  getState().updateSubtitleStyle({ fps: 25 });
-  assert.equal(getState().subtitleStyle.fps, 25);
+  assert.equal(readProjectFrameRate(), null);
+  getState().setFrameRate(25);
+  assert.equal(getState().frameRate, 25);
+});
+
+test('全部画幅和帧率共用导出主名，XML 属性按原文还原', () => {
+  const sourceName = `京都 Vlog.2 & "A" <B> 'C'`;
+  for (const [orientation, ratio] of [['portrait', '9x16'], ['landscape', '16x9']] as const) {
+    const fixture = fixtures.find(({ spec }) => spec.format.orientation === orientation);
+    measuredWidths = fixture.measuredWidths;
+    for (const frameRate of [23.976, 24, 25, 29.97, 30, 50, 59.94, 60]) {
+      const spec = { ...fixture.spec, frameRate };
+      for (const fileName of [sourceName + '.SRT', '  ', '.srt']) {
+        const expected = `${fileName.startsWith(sourceName) ? sourceName : 'subtitles'}_${ratio}_${frameRate}fps`;
+        const artifact = buildFcpxmlExportArtifact(fixture.entries, spec, fileName);
+        assert.equal(artifact.fileName, expected + '.fcpxml');
+        const { resources, library } = parser.parse(artifact.content).fcpxml;
+        assert.equal(library.event['@_name'], 'SRT2FCPXML');
+        assert.equal(library.event.project['@_name'], expected);
+        assert.equal(resources.media['@_name'], expected);
+        const reference = library.event.project.sequence.spine.gap['ref-clip'];
+        assert.equal(reference['@_name'], expected);
+        assert.equal(reference['@_ref'], resources.media['@_id']);
+      }
+    }
+  }
 });

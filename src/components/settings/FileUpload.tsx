@@ -16,7 +16,7 @@ export function FileUpload({ onFileSelect, onClearAll }: FileUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const removePunctuation = useAppStore((state) => state.removeSubtitlePunctuation);
   const setRemovePunctuation = useAppStore((state) => state.setRemoveSubtitlePunctuation);
-  const needsFrameRate = useAppStore((state) => state.subtitleStyle.fps === null);
+  const needsFrameRate = useAppStore((state) => state.frameRate === null);
   const subtitleFileName = useAppStore((state) => state.subtitleFileName);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {

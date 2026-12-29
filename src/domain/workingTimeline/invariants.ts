@@ -1,8 +1,7 @@
-import { frameToSeconds, secondsToFrame } from '../subtitleStyle/frameRate';
+import { frameToSeconds, secondsToFrame, quantizeToFrame, type TimelineFrameRate } from '../frameRate';
 import type { SrtEntry } from '../../types';
-import type { TimelineFrameRate } from '../subtitleStyle';
 import { normalizeClipText } from '../../utils/text';
-import { quantizeToFrame, secondsToTime } from '../../utils/time';
+import { secondsToTime } from '../../utils/time';
 import type { CreateTimelineClipInput, TimelineSegment } from './types';
 
 /* 创建 Subtitle Clip 时同步维护秒数、SRT 时间文本、文本归一化和 editState。 */

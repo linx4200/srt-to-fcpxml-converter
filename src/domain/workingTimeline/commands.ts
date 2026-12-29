@@ -1,4 +1,4 @@
-import { frameToSeconds, secondsToFrame } from '../subtitleStyle/frameRate';
+import { frameToSeconds, secondsToFrame } from '../frameRate';
 import type { SrtEntry } from '../../types';
 import { getLogicalPreviewLines, getReferenceResolution } from '../../utils/subtitleLayout';
 import { normalizeClipText, splitTextByRatio, removeSubtitlePunctuation } from '../../utils/text';
@@ -40,8 +40,8 @@ export function reflowWorkingTimeline({
       nextEntries.push(
         createTimelineClip({
           id: nextId++,
-          startSeconds: quantizeTimelineTime(entry.startSeconds, subtitleReflowSpec.fps),
-          endSeconds: quantizeTimelineTime(entry.endSeconds, subtitleReflowSpec.fps),
+          startSeconds: quantizeTimelineTime(entry.startSeconds, subtitleReflowSpec.frameRate),
+          endSeconds: quantizeTimelineTime(entry.endSeconds, subtitleReflowSpec.frameRate),
           text: logicalLines[0],
           editState: 'reflowed',
         })
@@ -53,7 +53,7 @@ export function reflowWorkingTimeline({
       entry.startSeconds,
       entry.endSeconds,
       sourceLines,
-      subtitleReflowSpec.fps
+      subtitleReflowSpec.frameRate
     );
 
     for (let index = 0; index < logicalLines.length; index += 1) {
@@ -91,7 +91,7 @@ export function splitTimelineClipByLogicalLines({
     clip.startSeconds,
     clip.endSeconds,
     logicalLines,
-    subtitleReflowSpec.fps
+    subtitleReflowSpec.frameRate
   );
 
   const replacement = logicalLines.map((line, lineIndex) =>
@@ -120,17 +120,17 @@ export function cutTimelineClipAtPlayhead({
   workingTimeline,
   clipId,
   playhead,
-  timelineFrameSpec,
+  frameRate,
 }: CutTimelineClipAtPlayheadInput): WorkingTimelineCommandResult {
   const index = workingTimeline.findIndex((entry) => entry.id === clipId);
   if (index < 0) return { workingTimeline };
 
   const clip = workingTimeline[index];
-  const cutTime = quantizeTimelineTime(playhead, timelineFrameSpec.fps);
+  const cutTime = quantizeTimelineTime(playhead, frameRate);
 
   // 切换帧率后原边界可能落在两帧之间，切点与任一边界同帧都会产生空片段。
-  if (cutTime <= quantizeTimelineTime(clip.startSeconds, timelineFrameSpec.fps) ||
-      cutTime >= quantizeTimelineTime(clip.endSeconds, timelineFrameSpec.fps)) {
+  if (cutTime <= quantizeTimelineTime(clip.startSeconds, frameRate) ||
+      cutTime >= quantizeTimelineTime(clip.endSeconds, frameRate)) {
     return { workingTimeline };
   }
 
@@ -236,7 +236,7 @@ export function trimTimelineClipBoundary({
   clipId,
   edge,
   nextTime,
-  fps,
+  frameRate: fps,
 }: TrimTimelineClipBoundaryInput): WorkingTimelineCommandResult {
   const index = workingTimeline.findIndex((entry) => entry.id === clipId);
   if (index < 0) return { workingTimeline };

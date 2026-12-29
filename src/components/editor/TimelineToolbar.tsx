@@ -12,7 +12,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { getSubtitleLayoutSpec } from '../../domain/subtitleStyle';
 import { formatTimestamp, getLogicalPreviewLines } from '../../utils';
 import { splitTextByRatio } from '../../utils/text';
-import { quantizeToFrame } from '../../utils/time';
+import { quantizeToFrame } from '../../domain/frameRate';
 import { useTimelineActionShortcuts, useTimelineNavigationShortcuts } from './hooks/useTimelineKeyboardShortcuts';
 import { MAX_ZOOM, MIN_ZOOM } from './timelineGeometry';
 
@@ -36,6 +36,7 @@ export function TimelineToolbar({
 }: TimelineToolbarProps) {
   const { t } = useI18n();
 
+  const frameRate = useAppStore((state) => state.frameRate);
   const subtitleStyle = useAppStore((state) => state.subtitleStyle);
   const entries = useAppStore((state) => state.workingTimeline);
   const session = useAppStore((state) => state.editingSession);
@@ -53,14 +54,14 @@ export function TimelineToolbar({
   const selectedClipLines = selectedClip ? getLogicalPreviewLines(selectedClip.text, subtitleLayoutSpec) : [];
   const canSplitByLines = Boolean(selectedClip && selectedClipLines.length === 2 && editingClipId === null);
   /* 按实际执行使用的帧量化时间判断可用性，避免边界附近按钮可点但无法切分。 */
-  const cutTime = subtitleStyle.fps === null ? currentTime : quantizeToFrame(currentTime, subtitleStyle.fps);
+  const cutTime = frameRate === null ? currentTime : quantizeToFrame(currentTime, frameRate);
   const canSplitText = Boolean(selectedClip && splitTextByRatio(selectedClip.text, (cutTime - selectedClip.startSeconds) / (selectedClip.endSeconds - selectedClip.startSeconds)));
   const canCutAtPlayhead = Boolean(
     editingClipId === null && canSplitText &&
     selectedClip &&
-      subtitleStyle.fps !== null &&
-      cutTime > quantizeToFrame(selectedClip.startSeconds, subtitleStyle.fps) &&
-      cutTime < quantizeToFrame(selectedClip.endSeconds, subtitleStyle.fps)
+      frameRate !== null &&
+      cutTime > quantizeToFrame(selectedClip.startSeconds, frameRate) &&
+      cutTime < quantizeToFrame(selectedClip.endSeconds, frameRate)
   );
 
   const splitReason = !selectedClip

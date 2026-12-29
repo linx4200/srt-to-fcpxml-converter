@@ -1,3 +1,4 @@
+import type { TimelineFrameRate } from '../domain/frameRate';
 import type { StateCreator } from 'zustand';
 import type { TargetVideoOrientation } from '../domain/subtitleStyle';
 import type { TimelineClipBoundaryEdge } from '../domain/workingTimeline';
@@ -98,7 +99,11 @@ export interface EditingSlice {
   resetEditingState: () => void;
 }
 
-export interface ProjectActions {
+export interface ProjectState {
+  /* 项目帧率独立于字幕样式。首次选择前为 null，清空项目时保留。 */
+  frameRate: TimelineFrameRate | null;
+  setFrameRate: (frameRate: TimelineFrameRate) => void;
+
   /* 顶层字幕导入命令：读取文件、写入文件名、保存 Imported SRT Snapshot、生成 Working Timeline 并重置编辑状态。 */
   importSubtitleFile: (file: File) => Promise<void>;
   /* 顶层 Subtitle Reflow 命令：从 Imported SRT Snapshot 重建 Working Timeline，并在编辑模式中保存会话。 */
@@ -111,6 +116,6 @@ export interface ProjectActions {
   clearProject: () => void;
 }
 
-export type AppStore = TimelineSlice & StyleSlice & MediaSlice & EditingSlice & ProjectActions;
+export type AppStore = TimelineSlice & StyleSlice & MediaSlice & EditingSlice & ProjectState;
 
 export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;

@@ -1,3 +1,5 @@
+import type { TimelineFrameRate } from './types';
+
 /* 界面与偏好存储使用标称帧率。分数帧率必须按广播标准的整数比计算。 */
 export const FRAME_RATES = [
   { fps: 23.976, numerator: 24000, denominator: 1001 },
@@ -9,8 +11,6 @@ export const FRAME_RATES = [
   { fps: 59.94, numerator: 60000, denominator: 1001 },
   { fps: 60, numerator: 60, denominator: 1 },
 ] as const;
-
-export type TimelineFrameRate = typeof FRAME_RATES[number]['fps'];
 
 export function getFrameRate(fps: TimelineFrameRate | null) {
   const rate = FRAME_RATES.find(rate => rate.fps === fps);
@@ -27,4 +27,8 @@ export function secondsToFrame(seconds: number, fps: TimelineFrameRate) {
 export function frameToSeconds(frame: number, fps: TimelineFrameRate) {
   const { numerator, denominator } = getFrameRate(fps);
   return frame * denominator / numerator;
+}
+
+export function quantizeToFrame(seconds: number, fps: TimelineFrameRate) {
+  return frameToSeconds(secondsToFrame(seconds, fps), fps);
 }

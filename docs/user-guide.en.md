@@ -78,6 +78,8 @@ Reflow may replace edited text, splits, line breaks, merges, and timing boundari
 
 ## 6. Export and use in Final Cut Pro
 
+The export name includes the source name, aspect ratio and frame rate. For example, exporting `Demo.srt` in landscape at 59.94 fps produces `Demo_16x9_59.94fps.fcpxml`. In the `SRT2FCPXML` event, look for the project and compound clip with that name without the extension.
+
 After reviewing, leave editing mode and choose “Export FCPXML” in the header. To learn how to use the exported FCPXML file in Final Cut Pro, see the separate [Use Exported Subtitles in Final Cut Pro](./final-cut-pro-workflow.en.md) guide.
 
 FCPXML contains subtitle text from the current Working Timeline and, when “Subtitle Background” is enabled, the corresponding background boxes. Reference audio, actual video, and platform overlays are not exported; manage actual media in Final Cut Pro.

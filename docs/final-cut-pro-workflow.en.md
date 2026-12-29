@@ -18,15 +18,15 @@ In Final Cut Pro, choose File > Import > XML, select the exported `.fcpxml` file
 
 ![File > Import > XML (Chinese interface)](./images/fcp-workflow/step1.png)
 
-Find the `SRT2FCPXML` event in the Libraries sidebar and the `Subtitles` project in the browser. Event, project, and compound clip names remain in English regardless of the interface language.
+Find the `SRT2FCPXML` event in the Libraries sidebar. The project and compound clip share the export filename without its extension, for example `Demo_16x9_59.94fps`. Names in the screenshots are examples.
 
 ![The Subtitles project in the SRT2FCPXML event (Chinese interface)](./images/fcp-workflow/step2.png)
 
 ## 2. Copy the subtitle compound clip
 
-Double-click the `Subtitles` project in the browser to open it in the timeline.
+Double-click the imported project in the browser to open it in the timeline.
 
-Select the entire compound clip named `subtitles`, then press **Command-C** to copy it. Do not include the gray gap clip underneath, and do not open the compound clip to copy individual titles.
+Select the entire compound clip, then press **Command-C** to copy it. Do not include the gray gap clip underneath, and do not open the compound clip to copy individual titles.
 
 ![Select and copy the subtitles compound clip](./images/fcp-workflow/step3_en.png)
 
@@ -38,11 +38,11 @@ Select the entire compound clip named `subtitles`, then press **Command-C** to c
 
 ![Paste the subtitle compound clip into the destination project](./images/fcp-workflow/step4_en.png)
 
-Usually, align the left edge of the `subtitles` compound clip with the start of the video. For example, if the first subtitle appears at 3 seconds, the compound clip already includes those 3 seconds of empty space at the beginning. No additional adjustment is needed.
+Usually, align the left edge of the subtitle compound clip with the start of the video. For example, if the first subtitle appears at 3 seconds, the compound clip already includes those 3 seconds of empty space at the beginning. No additional adjustment is needed.
 
 ## 4. Edit text, appearance, or timing
 
-Double-click `subtitles` in the destination project’s timeline to open the compound clip’s timeline.
+Double-click the subtitle compound clip in the destination project’s timeline to open the compound clip’s timeline.
 
 ![Open the compound clip to edit its titles and backgrounds](./images/fcp-workflow/step4_2_en.png)
 

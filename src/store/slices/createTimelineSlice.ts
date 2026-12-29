@@ -1,3 +1,4 @@
+import { getFrameRate } from '../../domain/frameRate';
 import {
   cutTimelineClipAtPlayhead,
   deleteTimelineClip,
@@ -9,9 +10,14 @@ import {
   updateTimelineClipText,
 } from '../../domain/workingTimeline';
 import type { WorkingTimelineCommandResult } from '../../domain/workingTimeline';
-import { getSubtitleReflowSpec, getTimelineFrameSpec } from '../../domain/subtitleStyle';
+import { getSubtitleLayoutSpec } from '../../domain/subtitleStyle';
 import { parseSrt } from '../../utils';
-import type { AppSliceCreator, TimelineSlice } from '../types';
+import type { AppSliceCreator, AppStore, TimelineSlice } from '../types';
+
+/* Subtitle Reflow 同时使用布局参数与独立的项目帧率。 */
+function getReflowSpec({ subtitleStyle, frameRate }: AppStore) {
+  return { ...getSubtitleLayoutSpec(subtitleStyle), frameRate: getFrameRate(frameRate).fps };
+}
 
 /* 将 domain command result 写回 root store，确保 Working Timeline 和 Clip Selection 同步更新。 */
 function applyWorkingTimelineResult(
@@ -40,7 +46,7 @@ export const createTimelineSlice: AppSliceCreator<TimelineSlice> = (set, get) =>
     const result = reflowWorkingTimelineDomain({
       sourceEntries: parsedEntries,
       removePunctuation: get().removeSubtitlePunctuation,
-      subtitleReflowSpec: getSubtitleReflowSpec(get().subtitleStyle),
+      subtitleReflowSpec: getReflowSpec(get()),
     });
     set({ sourceSrtEntries: parsedEntries });
     applyWorkingTimelineResult(set, result);
@@ -53,7 +59,7 @@ export const createTimelineSlice: AppSliceCreator<TimelineSlice> = (set, get) =>
     const result = reflowWorkingTimelineDomain({
       sourceEntries: sourceSrtEntries,
       removePunctuation: get().removeSubtitlePunctuation,
-      subtitleReflowSpec: getSubtitleReflowSpec(get().subtitleStyle),
+      subtitleReflowSpec: getReflowSpec(get()),
     });
     applyWorkingTimelineResult(set, result);
   },
@@ -79,7 +85,7 @@ export const createTimelineSlice: AppSliceCreator<TimelineSlice> = (set, get) =>
     const result = splitTimelineClipByLogicalLines({
       workingTimeline: get().workingTimeline,
       clipId,
-      subtitleReflowSpec: getSubtitleReflowSpec(get().subtitleStyle),
+      subtitleReflowSpec: getReflowSpec(get()),
     });
     applyWorkingTimelineResult(set, result);
   },
@@ -89,7 +95,7 @@ export const createTimelineSlice: AppSliceCreator<TimelineSlice> = (set, get) =>
       workingTimeline: get().workingTimeline,
       clipId,
       playhead,
-      timelineFrameSpec: getTimelineFrameSpec(get().subtitleStyle),
+      frameRate: getFrameRate(get().frameRate).fps,
     });
     applyWorkingTimelineResult(set, result);
   },
@@ -107,7 +113,7 @@ export const createTimelineSlice: AppSliceCreator<TimelineSlice> = (set, get) =>
       clipId,
       edge,
       nextTime,
-      ...getTimelineFrameSpec(get().subtitleStyle),
+      frameRate: getFrameRate(get().frameRate).fps,
     });
     applyWorkingTimelineResult(set, result);
   },

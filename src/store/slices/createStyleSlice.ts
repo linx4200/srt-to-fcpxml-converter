@@ -1,9 +1,5 @@
-import { FRAME_RATES } from '../../domain/subtitleStyle/frameRate';
-import { readPreference, savePreference } from '../../utils/preferences';
 import type { SubtitleStyle } from '../../types';
 import type { AppSliceCreator, StyleSlice } from '../types';
-
-const FRAME_RATE_KEY = 'srt-to-fcpxml.frameRate';
 
 export const INITIAL_STYLE: SubtitleStyle = {
   /* 默认使用白色字幕，匹配短视频字幕常见视觉。 */
@@ -26,28 +22,14 @@ export const INITIAL_STYLE: SubtitleStyle = {
   orientation: 'portrait',
   /* 默认不显示平台浮层，保持干净预览。 */
   platform: 'none',
-  /* 首次导入前由用户确认项目帧率。 */
-  fps: null,
 };
 
-export const createStyleSlice: AppSliceCreator<StyleSlice> = (set, get) => {
-  const savedRate = readPreference(FRAME_RATE_KEY);
-  const fps = FRAME_RATES.find(rate => String(rate.fps) === savedRate)?.fps ?? null;
-
-  /* 仅保存帧率偏好，切换时保留 Working Timeline 的手动编辑结果。 */
-  const setSubtitleStyle = (subtitleStyle: SubtitleStyle) => {
-    const nextFps = subtitleStyle.fps ?? get().subtitleStyle.fps;
-    if (nextFps !== null && nextFps !== get().subtitleStyle.fps) {
-      savePreference(FRAME_RATE_KEY, String(nextFps));
-    }
-    set({ subtitleStyle: { ...subtitleStyle, fps: nextFps } });
-  };
-
-  return {
-    /* 当前字幕样式和导出参数。 */
-    subtitleStyle: { ...INITIAL_STYLE, fps },
-    setSubtitleStyle,
-    updateSubtitleStyle: (patch) => setSubtitleStyle({ ...get().subtitleStyle, ...patch }),
-    resetSubtitleStyle: () => setSubtitleStyle(INITIAL_STYLE),
-  };
-};
+export const createStyleSlice: AppSliceCreator<StyleSlice> = (set) => ({
+  /* 字幕样式仅控制布局与外观。 */
+  subtitleStyle: INITIAL_STYLE,
+  setSubtitleStyle: (subtitleStyle) => set({ subtitleStyle }),
+  updateSubtitleStyle: (patch) => set(({ subtitleStyle }) => ({
+    subtitleStyle: { ...subtitleStyle, ...patch },
+  })),
+  resetSubtitleStyle: () => set({ subtitleStyle: INITIAL_STYLE }),
+});
